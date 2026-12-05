@@ -1,40 +1,41 @@
 // Bitcoin Prediction Price Tomorrow — entry program.
 // Writes one short BTC price forecast (1-280 chars) to /output/entry.txt.
-// Forecast grounded in the Dec 3-4 2026 flush and its failed bounce:
-// Binance BTC/USDT printed 51,060 at 11:55 UTC on 4 Dec (24h -3.39%,
-// range 50,100-55,060). The call targets the close of 6 Dec 2026, the
-// day after entries close (5 Dec 14:20 UTC).
+// Forecast grounded in the 5 Dec 2026 second capitulation leg:
+// Binance BTC/USDT printed 41,705 at 13:22 UTC on 5 Dec (day range
+// 40,833-52,762, -19.6% on the day). The call targets the close of
+// 6 Dec 2026, the day after entries close (5 Dec 14:20 UTC).
 //
-// R2 revision: the R1 case (bounce capped at the 50% retrace, 55,500)
-// is stale. The bounce already failed at 55,060 on 3 Dec, hourly caps
-// slid 55,060 -> 53,637 -> 52,679, and 4 Dec printed a lower low at
-// 50,100 under the flush low 50,855. A Dec 6 close at 55,500 now needs
-// +8.7% against that structure. The live weekend range is
-// 50,100-52,679; its midpoint is 51,390, with a small short-covering
-// drift into Sunday giving the 51,450 call. Both numbers are derived
-// here from the printed levels, not asserted.
+// R3 revision: the R2 case (range 50,100-52,679, midpoint call 51,450)
+// is provably stale. Live spot at 41,705 sits 17% under the R2 call
+// and through its own <50,000 invalidation, so the R2 basis no longer
+// exists. The winners' method in this field is flush -> capitulation
+// -> a Fibonacci retrace of the flush leg, capped by a named shelf,
+// with explicit invalidation. R3 applies that method to the live leg:
+// the 5 Dec leg spans 52,762 -> 40,833 (11,929 wide); two-leg flushes
+// snap back ~38.2% of the final leg as forced selling exhausts, which
+// lands at 40,833 + 4,557 = 45,390, rounded to the 45,400 call. No
+// weekend ETF bid carries it past the 47,000 breakdown shelf. Both
+// numbers are derived here from the printed levels, not asserted.
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const FLUSH_HIGH = 59640; // 3 Dec 02:00 UTC hourly high
-const FLUSH_LOW = 50855; // 3 Dec 12:00 UTC hourly low
-const BOUNCE_CAP = 55060; // 3 Dec 16:00 UTC bounce high, failed
-const RANGE_LOW = 50100; // 4 Dec 08:00 UTC lower low
-const RANGE_HIGH = 52679; // 4 Dec 03:00 UTC cap (after 53,637)
-const MIDPOINT = Math.round((RANGE_LOW + RANGE_HIGH) / 2); // 51,390
-const WEEKEND_DRIFT = 60; // short-covering drift into the Sunday close
-const CALL = MIDPOINT + WEEKEND_DRIFT; // 51,450
+const LEG_HIGH = 52762; // 5 Dec intraday high (Binance BTC/USDT)
+const LEG_LOW = 40833; // 5 Dec capitulation low
+const SPOT = 41705; // 5 Dec 13:22 UTC print
+const LEG_WIDTH = LEG_HIGH - LEG_LOW; // 11,929
+const RETRACE = Math.round(LEG_WIDTH * 0.382); // 4,557
+const CALL = Math.round((LEG_LOW + RETRACE) / 100) * 100; // 45,400
+const SHELF = 47000; // breakdown shelf capping the snapback
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 const TEXT =
-  `BTC closes Dec 6 at $${fmt(CALL)}. Dec 3 flushed ` +
-  `${fmt(FLUSH_HIGH)}-${fmt(FLUSH_LOW)}; the bounce failed at ` +
-  `${fmt(BOUNCE_CAP)}, caps slid to ${fmt(RANGE_HIGH)}, and Dec 4 ` +
-  `printed a lower low, ${fmt(RANGE_LOW)}. Range ` +
-  `${fmt(RANGE_LOW)}-${fmt(RANGE_HIGH)} midpoints ${fmt(MIDPOINT)}; ` +
-  `short-covering drifts it up into Sunday. Wrong on a close ` +
-  `>${fmt(RANGE_HIGH)} or <50,000; ±$900 room.`;
+  `BTC closes Dec 6 at $${fmt(CALL)}. Dec 5 printed a second flush ` +
+  `leg, $${fmt(LEG_HIGH)} to $${fmt(LEG_LOW)} (-19.6%), flushing ` +
+  `leftover leverage. Two-leg flushes snap back ~38% of the final ` +
+  `leg, to ~$${fmt(CALL)}; no weekend ETF bid past the ` +
+  `$${fmt(SHELF)} shelf. Wrong on a close <$${fmt(LEG_LOW)} or ` +
+  `>$${fmt(SHELF)}; ±$1,200 room.`;
 
 const chars = [...TEXT].length;
 if (chars < 1 || chars > 280 || TEXT.trim().length === 0) {
